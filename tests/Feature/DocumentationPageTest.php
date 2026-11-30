@@ -5,8 +5,11 @@ use Arzcode\FilamentDocs\Pages\Documentation;
 use Arzcode\FilamentDocs\Support\DocPdf;
 use Arzcode\FilamentDocs\Support\DocRenderer;
 use Arzcode\FilamentDocs\Tests\Fixtures\Pages\Reports;
+use Arzcode\FilamentDocs\Tests\Fixtures\Resources\Posts\PostResource;
 use Arzcode\FilamentDocs\Tests\Fixtures\User;
 use Filament\Facades\Filament;
+use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
@@ -55,6 +58,31 @@ it('lays the docs out as the panel lays out its navigation', function(): void {
         [null, ['index', 'settings']],
         ['Content', ['posts', 'reports']],
     ]);
+});
+
+it('keeps the doc of a screen nested under another, right after its parent', function(): void {
+    /* Filament moves a nested item out of the group and into its parent's child items. */
+    Reports::$nestedUnder = PostResource::class;
+
+    try {
+        $this->actingAs(User::factory()->create());
+
+        $groups = collect(livewire(Documentation::class)->instance()->getSidebarGroups())
+            ->map(fn(array $group): array => [$group['label'], array_column($group['items'], 'slug')])
+            ->all();
+
+        $posts = collect(Filament::getNavigation())
+            ->flatMap(fn(NavigationGroup $group): array => collect($group->getItems())->all())
+            ->first(fn(NavigationItem $item): bool => $item->getLabel() === PostResource::getNavigationLabel());
+
+        expect($posts->getChildItems())->toHaveCount(1)
+            ->and($groups)->toBe([
+                [null, ['index', 'settings']],
+                ['Content', ['posts', 'reports']],
+            ]);
+    } finally {
+        Reports::$nestedUnder = null;
+    }
 });
 
 it('takes the label and icon of the screen from the navigation', function(): void {

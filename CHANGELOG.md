@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.3 - 2026-11-30
+
+- A screen nested under another in the navigation (`$navigationParentItem`) keeps its doc: the sidebar lists it right
+  after its parent. Filament moves such an item into its parent's child items, so its doc used to vanish from the
+  sidebar, the search, the pager and the exports, and answered 404.
+
 ## 1.2.2 - 2026-11-23
 
 - Filament 5.12: `docs:screenshot --panel` with an unknown panel id fails with "Unknown panel" instead of an error on

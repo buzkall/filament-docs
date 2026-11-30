@@ -260,7 +260,7 @@ class Documentation extends Page
         foreach (Filament::getNavigation() as $navigationGroup) {
             $items = [];
 
-            foreach (collect($navigationGroup->getItems())->whereInstanceOf(NavigationItem::class) as $navigationItem) {
+            foreach ($this->itemsWithChildren($navigationGroup->getItems()) as $navigationItem) {
                 $slug = $slugsByUrl[(string)$navigationItem->getUrl()] ?? null;
 
                 if ($slug !== null) {
@@ -283,6 +283,29 @@ class Documentation extends Page
         }
 
         return $this->sidebarGroups = $groups;
+    }
+
+    /**
+     * A group's items with each one's children right after it. A screen
+     * nested under another (`$navigationParentItem`) is not among the group's
+     * items: Filament moves it into its parent's child items.
+     *
+     * @param  iterable<mixed>  $items
+     * @return list<NavigationItem>
+     */
+    private function itemsWithChildren(iterable $items): array
+    {
+        $flattened = [];
+
+        foreach (collect($items)->whereInstanceOf(NavigationItem::class) as $item) {
+            $flattened[] = $item;
+
+            foreach (collect($item->getChildItems())->whereInstanceOf(NavigationItem::class) as $child) {
+                $flattened[] = $child;
+            }
+        }
+
+        return $flattened;
     }
 
     /**
